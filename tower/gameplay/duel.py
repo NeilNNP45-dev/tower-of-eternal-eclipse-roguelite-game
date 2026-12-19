@@ -2,8 +2,8 @@
 from dataclasses import dataclass, field
 from random import Random
 
-from .abilities import BOOK, known
-from .hero import Hero
+from ..characters.abilities import BOOK, known
+from ..characters.hero import Hero
 
 FPS = 60
 WALK = {"Knight": 4.6, "Archer": 6.0, "Mage": 5.1}
@@ -101,7 +101,7 @@ class Duel:
     @classmethod
     def start(cls, hero: Hero, seed: int, wins: int):
         fighters = [Fighter(300, 1, hero.hp, hero.stamina, hero.mana),
-                    Fighter(980, -1, round(hero.health * min(.96, .60 + wins*.07)),
+                    Fighter(980, -1, round(hero.health * min(.95, .60 + wins*.07)),
                             hero.stamina, hero.mana)]
         # Both combatants share this exact list, including chamber techniques.
         return cls(seed, min(wins, 5), fighters, known(hero)[4:])

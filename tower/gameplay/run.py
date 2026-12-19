@@ -3,10 +3,10 @@ from dataclasses import dataclass, field
 import random
 
 from . import combat
-from .abilities import BOOK, COMMON, JOBS, known
+from ..characters.abilities import BOOK, COMMON, JOBS, known
 from .balance import ATTRIBUTES, EXPLANATIONS, RULES
-from .enemies import BOSSES, Enemy, encounter
-from .hero import Hero
+from ..characters.enemies import BOSSES, Enemy, encounter
+from ..characters.hero import Hero
 from .duel import Duel
 from .items import Gear, RARITY, SUPPLIES, loot
 from .world import ROOMS, TRACES, region_at

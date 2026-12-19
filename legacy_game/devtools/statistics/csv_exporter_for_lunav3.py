@@ -1,5 +1,6 @@
 import json
 import csv
+from time import time_ns
 from pathlib import Path
 
 
@@ -30,6 +31,16 @@ def export_simulation_csv():
         print("No statistics found.")
         return
 
+
+    try:
+        previous = CSV_FILE.read_bytes()
+    except FileNotFoundError:
+        previous = None
+    if previous is not None:
+        backup = CSV_FILE.with_suffix(f".{time_ns()}.bak")
+        with backup.open("xb") as file:
+            file.write(previous)
+        print(f"Previous Luna v3 dataset saved as {backup.name}")
 
     with open(CSV_FILE, "w", newline="") as csvfile:
 

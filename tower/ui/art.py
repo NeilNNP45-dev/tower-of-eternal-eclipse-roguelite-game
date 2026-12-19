@@ -6,7 +6,7 @@ from math import sin
 import pygame as pg
 
 
-ROOT = Path(__file__).parent / "assets"
+ROOT = Path(__file__).resolve().parents[1] / "assets" / "images"
 # Each atlas entry is a tightly bounded source rectangle, including capes and weapons.
 CELLS = [
     (0, 5, 327, 305), (328, 3, 280, 301), (615, 0, 320, 310), (940, 0, 314, 306),

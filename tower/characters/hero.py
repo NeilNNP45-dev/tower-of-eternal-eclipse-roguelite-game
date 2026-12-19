@@ -1,8 +1,8 @@
 """Class progression. Level growth is calculated, never replayed."""
 from dataclasses import dataclass, field
 
-from .balance import ATTRIBUTES, CLASSES, RULES
-from .items import Gear
+from ..gameplay.balance import ATTRIBUTES, CLASSES, RULES
+from ..gameplay.items import Gear
 
 
 @dataclass

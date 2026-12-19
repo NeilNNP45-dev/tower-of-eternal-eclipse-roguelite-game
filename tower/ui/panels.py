@@ -1,10 +1,10 @@
 """Illustrated item comparison, ability book, and audio settings."""
 import pygame as pg
-from .abilities import BOOK, COMMON, JOBS, known
-from .balance import CLASSES, RULES
+from ..characters.abilities import BOOK, COMMON, JOBS, known
+from ..gameplay.balance import CLASSES, RULES
 from .interface import INK, EDGE, FACE, GOLD, LIGHT, WHITE, MUTED, BLUE, GREEN, RED
-from .items import RARITY, SUPPLIES
-from .sound import TRACKS
+from ..gameplay.items import RARITY, SUPPLIES
+from ..audio.sound import TRACKS
 
 INKS = (MUTED, GREEN, BLUE, "#ce9bff", GOLD, "#ff9292")
 PAGES = {

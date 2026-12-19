@@ -16,7 +16,7 @@ def main():
                 return subprocess.call(command + [str(Path(__file__).resolve()), "--direct"])
         print("Install Pygame with: python -m pip install -r requirements-eclipse.txt")
         return 1
-    from tower.ui import main as play
+    from tower.ui.app import main as play
     return play()
 
 

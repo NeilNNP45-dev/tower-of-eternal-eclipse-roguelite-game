@@ -1,4 +1,4 @@
-# Tower of Eternal Eclipse · Game design document v0.4
+# Tower of Eternal Eclipse · Game design document v1.0
 
 These notes describe the rules, story and balance of the 2D game. **Spoiler warning** for boss encounters and the ending.
 
@@ -7,10 +7,10 @@ These notes describe the rules, story and balance of the 2D game. **Spoiler warn
 | Stage | Status | Evidence |
 | --- | --- | --- |
 | Read v0.2, inspect game, saves, AutoBot, reports and Luna | Complete | Original behaviour and differences recorded below |
-| Isolate the Python rules and expose a simulation interface | Complete | `tower.run.Run`, no Pygame imports in the rules |
-| Build and test combat, classes, items and progression | Complete | `hero.py`, `combat.py`, `abilities.py`, `items.py`, `balance.py` |
+| Isolate the Python rules and expose a simulation interface | Complete | `tower.gameplay.run.Run`, no Pygame imports in the rules |
+| Build and test combat, classes, items and progression | Complete | `tower/characters/hero.py`, `tower/gameplay/combat.py`, `tower/characters/abilities.py`, `tower/gameplay/items.py`, `tower/gameplay/balance.py` |
 | Populate the climb and attach choices to the reset story | Playable | Six regions, a mirror arena, 100 battle floors, 20 boss floors, 18 ordinary enemy entries, eight side room types |
-| Add a 2D client and local persistence | Complete | `play.py`, `ui.py`, `screens.py`, `interface.py`, `art.py`, `sound.py`, `storage.py` |
+| Add a 2D client and local persistence | Complete | `play.py`, `tower/ui/app.py`, `tower/ui/screens.py`, `tower/ui/interface.py`, `tower/ui/art.py`, `tower/audio/sound.py`, `tower/gameplay/storage.py` |
 | Balance and presentation review | Partial | Automated climbs and offscreen Pygame testing completed. Human playtesting remains |
 | Story | In progress | The ending is provisional |
 
@@ -47,9 +47,9 @@ The Remnant mirrors the player’s class and learned abilities.
 - The first intrusion falls on a seeded random floor from 11 to 20. The next follows 10–18 floors later, shifted one step if necessary to avoid 50. No intrusions at 100. Defeat schedules a fresh sequence. An existing version 1 save beyond Floor 10 gets the next interval from its current position.
 - The Forgotten One lends an erased life the shape and techniques of the current player. The copy has no independent memory of the reset. On a first climb he uses the player’s shadow. After the duel, the climber chooses a shard worth gold and salt or a heal and red phial. A duel replaces a normal fight. On a regional boss floor it precedes the boss and primes a riposte.
 - Floor 21 acknowledges a fallen double. Floor 27 introduces the erased expedition ledger. On Floor 30 crossing half health triggers Collect, even when Siphon heals the boss back over the threshold. Bracing against Collect marks the boss in addition to the normal riposte.
-- `duel.py` advances at 60 ticks per second independently of drawing. Both fighters use the same move definitions and current technique list. The AI chooses by distance, learns to duck some projectiles at higher difficulty, and can block, parry and roll. It does not replay a recorded player input stream. Archer moves fastest, Knight moves slowest. Gear and attributes affect damage, guard or resources.
+- `tower/gameplay/duel.py` advances at 60 ticks per second independently of drawing. Both fighters use the same move definitions and current technique list. The AI chooses by distance, learns to duck some projectiles at higher difficulty, and can block, parry and roll. It does not replay a recorded player input stream. Archer moves fastest, Knight moves slowest. Gear and attributes affect damage, guard or resources.
 - First duel only, the player starts with at least half health and loses no progress on defeat. Later deaths trigger a normal reset. Remnant starting health rises from 60% to 95% of the player's maximum across wins. Difficulty caps after five wins. A guard timed within ten ticks parries. Special techniques share a cooldown. A landable three-hit chain uses separate J, J and K presses and a short input buffer.
-- Practice is a separate transient run, available with P on the title screen. It includes all common and class moves and never writes the campaign save. See the [control sheet](README.md) for keyboard inputs.
+- Practice is a separate transient run, available with P on the title screen. It includes all common and class moves and never writes the campaign save. See the [control sheet](PLAYER_GUIDE.md) for keyboard inputs.
 
 ### Player and progression
 
@@ -77,7 +77,7 @@ A player action resolves before the telegraphed response. A defeated enemy canno
 | Archer | Pinning shot, Hollow's Bargain, Hunter's moon, Gold fletching |
 | Mage | Frost veil, Lich's Greed, Black tide, Starfall |
 
-The first class move is innate. Boss rewards teach the other three in order. The Ability Chamber has a 6% chance to offer a class move. All learned techniques remain usable during that life. The journal lists exact costs and waits from `abilities.py`. Honour restores 18% health. Bargain has a 25% chance to graze. Greed costs 20% maximum health from current health and deals 3x magical power. It cannot spend the last hit point. These adapt the old fixed heal, graze and instant erasure to a long campaign.
+The first class move is innate. Boss rewards teach the other three in order. The Ability Chamber has a 6% chance to offer a class move. All learned techniques remain usable during that life. The journal lists exact costs and waits from `tower/characters/abilities.py`. Honour restores 18% health. Bargain has a 25% chance to graze. Greed costs 20% maximum health from current health and deals 3x magical power. It cannot spend the last hit point. These adapt the old fixed heal, graze and instant erasure to a long campaign.
 
 ### Original boss source check
 
@@ -90,7 +90,7 @@ The original values come from the terminal edition in `legacy_game/game/`. See `
 | Hollow Human | 250 HP, 0 basic, 6–10 strong with 100% crit and 10x multiplier | Miss alternates with guaranteed critical True shot. Its displayed damage already includes the multiplier |
 | Shadow and Forgotten One | 500 and 1,000 HP in fixed encounters without reset scaling | Unique patterns, growing power, and a second attack sequence below half health at Floor 100 |
 
-Original regional boss HP added twice the win count and 25, 15 or 20 per reset respectively. The new curve starts enemies at 59 + 10.4 × floor HP and 10 + 0.95 × floor power, before roster modifiers. Boss multipliers are 2.15 and 1.48. The original three gain up to 15% extra health with resets. Shadow and Forgotten One multiply both stats by 1 + 0.5 × resets / (resets + 6), approaching 1.5x. Their extra health factors are 1.20 and 1.40. Core tuning lives in `balance.py`. Content-specific coefficients and prices remain alongside their data in the corresponding modules.
+Original regional boss HP added twice the win count and 25, 15 or 20 per reset respectively. The new curve starts enemies at 59 + 10.4 × floor HP and 10 + 0.95 × floor power, before roster modifiers. Boss multipliers are 2.15 and 1.48. The original three gain up to 15% extra health with resets. Shadow and Forgotten One multiply both stats by 1 + 0.5 × resets / (resets + 6), approaching 1.5x. Their extra health factors are 1.20 and 1.40. Core tuning lives in `tower/gameplay/balance.py`. Content-specific coefficients and prices remain alongside their data in the corresponding modules.
 
 ### Equipment and economy
 
@@ -98,10 +98,10 @@ A weapon, armour piece and accessory can be worn at once. Items range from Commo
 
 ### Saves and simulations
 
-The version 2 JSON save migrates v1 and includes reserve equipment, intrusion timing, both combatants, projectiles, buffered input and cooldowns. A duel writes on entry, pause, clean quit or resolution. A hard process stop can lose progress since the last write. A temporary file in the same directory replaces the prior save atomically. Rolls derive from seed, reset count, floor, purpose and turn. Loading does not reroll a choice. Legacy saves and training files are independent.
+JSON save format 2 migrates format 1 and includes reserve equipment, intrusion timing, both combatants, projectiles, buffered input and cooldowns. A duel writes on entry, pause, clean quit or resolution. A hard process stop can lose progress since the last write. Writes flush and sync a temporary file in the same directory before atomic replacement. Starting over or restoring requires a successful backup of any existing save. See [save recovery](PLAYER_GUIDE.md#saves-and-resets). Rolls derive from seed, reset count, floor, purpose and turn. Loading does not reroll a choice. Legacy saves and training files are independent.
 
 ```python
-from tower.run import Run
+from tower.gameplay.run import Run
 from tower.simulate import decide, play_duel
 
 run = Run.new("Example", "Archer", seed=42)
@@ -115,7 +115,7 @@ Agents can query `run.choices()`, `run.choices("bag")` and `run.choices("stats")
 
 ## Balance observations and limits
 
-Early tuning let every class clear without a reset. Increasing enemy health and power and raising the cost of Greed made resource decisions more important. In the v0.4 run of 30 seeds per class, seeds 0–29, every simulation completed within the six-reset budget.
+Early tuning let every class clear without a reset. Increasing enemy health and power and raising the cost of Greed made resource decisions more important. In the v1.0 run of 30 seeds per class, seeds 0–29, every simulation completed within the six-reset budget.
 
 | Class | Clears | Mean resets | Mean final level |
 | --- | ---: | ---: | ---: |
@@ -126,7 +126,7 @@ Early tuning let every class clear without a reset. Increasing enemy health and 
 Knight is unusually forgiving with good use of Bell strike and blocking. Archer has the largest risk of a long replay, particularly at Floor 100. Full retention can trivialise early floors. A human playtest should check the length of restarts and the value of common moves compared with boss techniques. The automated policy seldom picks Brace. These numbers are not human win rates.
 
 - The 2D client uses six illustrated battle stages and two original sprite atlases generated for the game. Some enemy variants share sprites and patterns. The arena, icons and earlier illustrations were generated with Imagegen. Original articulated fighters are drawn in code. Normal battles use movement, particles, blocking arcs and health changes. Duels use keyboard input only.
-- Four original variations share a melodic theme. Vigil at the Gate accompanies exploration, Tempered Steel covers ordinary fights, Beneath the Crown covers bosses, and The Other Pulse accompanies duels. The WAV files ship with the game. Only rebuilding the music with `tower/compose.py` requires NumPy. Effects are synthesised during mixer initialization. Separate levels and a test bell are in the audio panel.
+- Four original variations share a melodic theme. Vigil at the Gate accompanies exploration, Tempered Steel covers ordinary fights, Beneath the Crown covers bosses, and The Other Pulse accompanies duels. The WAV files ship with the game. Only rebuilding the music with `tower/audio/compose.py` requires NumPy. Effects are synthesised during mixer initialization. Separate levels and a test bell are in the audio panel.
 - Exploration uses choices at a landing. There is no free walking. Regional details and room offers recur. Mira and the fragments are a limited narrative thread.
 - The save has one slot and no legacy migration or cloud service. A second simultaneous game window could overwrite the first window's progress.
 - Automated rendering used Windows with SDL dummy drivers. Physical display scaling, audio playback, other platforms and a full human playthrough remain unverified.

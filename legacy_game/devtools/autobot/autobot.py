@@ -1,5 +1,7 @@
 import random
+import shutil
 import time
+from datetime import datetime
 
 from devtools.statistics.statistics import STATS_FILE, save_run
 from devtools.reports.reports import REPORT_FILE, generate_report
@@ -472,15 +474,36 @@ def run_simulation():
             return run_data
 
 
+def backup_batch():
+    folder = STATS_FILE.parents[1] / "backups" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    for path in (STATS_FILE, CSV_FILE, REPORT_FILE):
+        try:
+            path.stat()
+        except FileNotFoundError:
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, folder / path.name)
+    if folder.is_dir():
+        print(f"Previous batch backed up in {folder}")
+
+
 def main():
-    sim_number = int(input("Enter Number of Simulations: "))
+    try:
+        sim_number = int(input("Enter Number of Simulations: "))
+    except (ValueError, EOFError):
+        print("Enter a positive whole number of simulations.")
+        return
     if sim_number < 1:
         print("Enter a positive number of simulations.")
         return
 
-    # Only start a fresh batch after the user has requested a run.
-    for file in (STATS_FILE, CSV_FILE, REPORT_FILE):
-        file.unlink(missing_ok=True)
+    # Reports and CSVs are replaced by their exporters. Only the JSON is appended.
+    try:
+        backup_batch()
+        STATS_FILE.unlink(missing_ok=True)
+    except OSError:
+        print("Cannot safely start a batch. Check disk space and file permissions.")
+        return
 
     start_time = time.perf_counter()
 

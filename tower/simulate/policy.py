@@ -1,12 +1,9 @@
 """Reproducible local balance probe. No dependency on legacy AutoBot files."""
-import argparse
 from collections import Counter
-from statistics import mean
 
-from .abilities import BOOK
-from .balance import CLASSES
-from .combat import incoming, estimate
-from .run import Run
+from ..characters.abilities import BOOK
+from ..gameplay.combat import incoming, estimate
+from ..gameplay.run import Run
 
 
 def play_duel(run):
@@ -109,20 +106,3 @@ def simulate(job, seed, limit=6):
     else:
         raise RuntimeError(f"Stalled at {run.floor} as {job}")
     return run, deaths, moves
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("-n", type=int, default=10)
-    args = parser.parse_args()
-    for job in CLASSES:
-        trials = [simulate(job, i) for i in range(args.n)]
-        print(job, "clears", sum(r.phase == "ending" for r, _, _ in trials),
-              "mean resets", mean(r.resets for r, _, _ in trials),
-              "mean level", mean(r.hero.level for r, _, _ in trials),
-              "deaths", Counter(f for _, d, _ in trials for f in d).most_common(6),
-              "moves", sum((m for _, _, m in trials), Counter()).most_common())
-
-
-if __name__ == "__main__":
-    main()

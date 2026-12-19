@@ -3,13 +3,14 @@ from math import sin, cos
 
 import pygame as pg
 
+from .. import __version__
 from .art import emblem
-from .abilities import BOOK
-from .balance import CLASSES, PASSIVES, RULES
-from .combat import forecast
+from ..characters.abilities import BOOK
+from ..gameplay.balance import CLASSES, PASSIVES, RULES
+from ..gameplay.combat import forecast
 from .interface import Painter, INK, PANEL, EDGE, GOLD, LIGHT, MUTED, WHITE, RED, BLUE, GREEN
-from .run import Choice
-from .world import REGIONS, scene
+from ..gameplay.run import Choice
+from ..gameplay.world import REGIONS, scene
 
 BLURBS = ("Turn a blow aside. Answer with steel. Shield rush deals damage while blocking 65% of an incoming hit.",
           "Strike first and strike hard. Pinning shot cuts the enemy's damage while you line up a critical hit.",
@@ -43,14 +44,19 @@ class Screens(Painter):
             r = self.saved
             self.button((113, 454, 378, 62), "Continue", "continue",
                         f"{r.hero.name}   /   {r.hero.job}   /   Floor {r.floor}", "1", primary=True)
-        self.button((113, 526 if self.saved else 462, 378, 55), "New journey", "create",
-                    key="2" if self.saved else "1", primary=not self.saved)
+        if self.unreadable:
+            self.button((113, 462, 378, 55), "Retry loading save", "retry", key="1", primary=True)
+        else:
+            self.button((113, 526 if self.saved else 462, 378, 55), "New journey", "create",
+                        key="2" if self.saved else "1", primary=not self.saved)
+            if self.has_backup:
+                self.button((833, 651, 233, 43), "Restore backup", "restore", key="r")
         y = 591 if self.saved else 528
         self.button((113, y, 184, 48), "How to play", "guide", key="h")
         self.button((307, y, 184, 48), "Quit", "quit", key="q")
         self.button((113, 649 if self.saved else 588, 378, 44), "Shadow Duel practice", "practice", key="p")
         self.button((1080, 651, 164, 43), "Audio", "audio", key="m")
-        self.text("0 . 4", 37, 687, 13, MUTED, bold=True)
+        self.text("v" + __version__, 37, 687, 16, MUTED, bold=True)
 
     def creation(self):
         self.canvas.blit(self.art.shade, (0, 0))

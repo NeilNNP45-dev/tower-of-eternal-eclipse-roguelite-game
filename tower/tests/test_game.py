@@ -4,16 +4,17 @@ from pathlib import Path
 import random
 from tempfile import NamedTemporaryFile
 import unittest
+from unittest.mock import patch
 
-from tower import combat, storage
-from tower.abilities import JOBS, known
-from tower.balance import CLASSES, RULES
-from tower.enemies import BOSSES, encounter
-from tower.hero import Hero
-from tower.items import Gear, SUPPLIES
-from tower.run import Run
+from tower.gameplay import combat, storage
+from tower.characters.abilities import JOBS, known
+from tower.gameplay.balance import CLASSES, RULES
+from tower.characters.enemies import BOSSES, encounter
+from tower.characters.hero import Hero
+from tower.gameplay.items import Gear, SUPPLIES
+from tower.gameplay.run import Run
 from tower.simulate import decide, simulate, play_duel
-from tower.world import ROOMS, region_at
+from tower.gameplay.world import ROOMS, region_at
 
 
 def lobby(floor=1, job="Knight"):
@@ -220,6 +221,32 @@ class StorageTests(unittest.TestCase):
         with NamedTemporaryFile(dir=Path.cwd(), delete=False) as file:
             self.path = Path(file.name)
         self.addCleanup(self.path.unlink, missing_ok=True)
+
+    def test_interrupted_write_and_sync_keep_original_and_remove_temp(self):
+        self.path.write_bytes(b"existing save")
+        pending = []
+
+        def temporary(*args, **kwargs):
+            f = NamedTemporaryFile(*args, **kwargs)
+            pending.append(Path(f.name))
+            if failure == "write":
+                def fail_write(data):
+                    raise OSError("Full disk")
+                f.write = fail_write
+            return f
+
+        for failure in ("write", "sync", "replace"):
+            with self.subTest(failure=failure), patch.object(storage, "NamedTemporaryFile", temporary), \
+                    patch.object(storage.os, "fsync", side_effect=OSError() if failure == "sync" else None), \
+                    patch.object(storage.os, "replace", side_effect=OSError()):
+                self.assertRaises(OSError, storage.save, battle(), self.path)
+                self.assertEqual(self.path.read_bytes(), b"existing save")
+                self.assertFalse(pending[-1].exists())
+
+    def test_unconfirmed_new_file_is_not_overwritten(self):
+        self.path.write_bytes(b"another window saved")
+        self.assertRaises(FileExistsError, storage.start_journey, battle(), self.path, replacing=False)
+        self.assertEqual(self.path.read_bytes(), b"another window saved")
 
     def test_midfight_replay(self):
         r = battle(35, "Archer")

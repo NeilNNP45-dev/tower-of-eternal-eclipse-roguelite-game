@@ -2,8 +2,8 @@
 from math import sin, cos, pi, atan2, acos
 import pygame as pg
 
-from .abilities import BOOK
-from .duel import move_for
+from ..characters.abilities import BOOK
+from ..gameplay.duel import move_for
 from .panels import PAGES
 from .interface import INK, LIGHT, WHITE, GOLD, RED, BLUE, MUTED, GREEN
 

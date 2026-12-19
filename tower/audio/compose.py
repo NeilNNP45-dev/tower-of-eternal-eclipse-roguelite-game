@@ -4,7 +4,7 @@ import wave
 import numpy as np
 
 RATE = 22050
-ROOT = Path(__file__).parent / "assets"
+ROOT = Path(__file__).resolve().parents[1] / "assets" / "music"
 TAU = 2*np.pi
 # Minor, suspended, then a rising leading tone under the final cadence.
 CHORDS = [(38,45,53,57), (34,41,50,53), (41,48,53,57), (36,43,52,55),

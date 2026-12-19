@@ -1,7 +1,7 @@
 """Resolve exactly one player action, then one surviving opponent's reply."""
-from .abilities import BOOK, known
+from ..characters.abilities import BOOK, known
 from .balance import RULES
-from .enemies import FORCE, MAGIC
+from ..characters.enemies import FORCE, MAGIC
 from .items import SUPPLIES
 
 

@@ -4,16 +4,17 @@ import secrets
 
 import pygame as pg
 
-from . import storage
-from .abilities import BOOK, JOBS, COMMON
+from .. import __version__
+from ..gameplay import storage
+from ..characters.abilities import BOOK, JOBS, COMMON
 from . import panels
 from .art import Art
-from .balance import PASSIVES
+from ..gameplay.balance import PASSIVES
 from .interface import INK, GOLD, LIGHT, MUTED, WHITE, RED, font
-from .run import Run
+from ..gameplay.run import Run
 from .screens import Screens, GUIDE
-from .sound import Bells
-from .world import REGIONS
+from ..audio.sound import Bells
+from ..gameplay.world import REGIONS
 
 
 class App(Screens):
@@ -36,13 +37,65 @@ class App(Screens):
         self.damaged = self.dirty = False
         self.running = True
         self.name = self.warning = ""
+        self.read_journey()
+
+    def read_journey(self):
+        self.saved = self.recovery = None
+        self.damaged = self.unreadable = False
+        self.warning = ""
         try:
             self.saved = storage.load(self.path)
         except FileNotFoundError:
             pass
-        except (OSError, ValueError) as error:
+        except OSError:
+            self.unreadable = True
+            self.warning = "Cannot read your save. Check file access, then retry."
+        except ValueError as error:
             self.damaged = True
             self.warning = str(error)
+        self.check_backup()
+
+    def check_backup(self):
+        try:
+            self.has_backup = self.path.with_suffix(".bak").is_file()
+        except OSError:
+            self.has_backup = False
+
+    def return_after_error(self):
+        # A failed action may have partially changed the run. Never persist it on quit.
+        self.screen, self.overlay = "title", ""
+        self.practice = self.dirty = False
+        self.run = None
+        self.pressed.clear()
+        self.read_journey()
+        if not self.warning:
+            self.warning = "Action interrupted. Returned to the title without saving that action."
+
+    def start_journey(self, restoring=False):
+        if self.unreadable:
+            return
+        replacing = self.saved is not None or self.damaged
+        if restoring:
+            if self.overlay != "restore" or not self.recovery:
+                return
+            candidate = self.recovery
+        else:
+            if replacing and self.overlay != "replace":
+                return
+            candidate = Run.new(self.name, self.job, secrets.randbits(48))
+        try:
+            storage.start_journey(candidate, self.path, replacing=replacing, restoring=restoring)
+        except OSError:
+            self.screen, self.overlay = "title", ""
+            self.read_journey()
+            if not self.unreadable:
+                self.warning = "Could not safely start this journey. Check file access and disk space."
+            return
+        self.saved = candidate
+        self.dirty = self.damaged = False
+        self.warning = ""
+        self.check_backup()
+        self.handle("continue")
 
     def panels(self):
         panel = self.overlay
@@ -57,9 +110,17 @@ class App(Screens):
             self.button((182, 310, 324, 55), "Continue playing", "back", key="1")
             self.button((526, 310, 308, 55), "Quit without saving", "quit", key="2")
         elif panel == "replace":
-            self.modal("Begin again?", "This will replace your local Eclipse journey, including its levels and journal.")
-            self.text("The original terminal save is separate.", 182, 253, 21, MUTED)
+            self.modal("Begin again?", "This replaces the current journey, including its levels and journal.")
+            note = ("The unreadable data will be kept in a separate dated backup." if self.damaged else
+                    "Your current journey will become the new backup. Press R at the title to restore it.")
+            self.text(note, 182, 253, 20, MUTED, width=900)
             self.button((182, 310, 350, 55), "Replace and enter", "begin", key="1", primary=True)
+            self.button((553, 310, 230, 55), "Cancel", "back", key="2")
+        elif panel == "restore":
+            r = self.recovery
+            self.modal("Restore backup?", "The backup will become your active journey. Any current save will be kept separately.")
+            self.text(f"{r.hero.name}   /   {r.hero.job}   /   Floor {r.floor}", 182, 253, 22, GOLD)
+            self.button((182, 310, 350, 55), "Restore and enter", "restore_confirm", key="1", primary=True)
             self.button((553, 310, 230, 55), "Cancel", "back", key="2")
         elif panel == "menu":
             self.modal("Pause", "The game saves locally after each action. F11 toggles fullscreen.")
@@ -149,7 +210,11 @@ class App(Screens):
         view = self.overlay if self.overlay in ("stats", "bag") else "main"
         battle = bool(r.foe)
         old_hp, enemy_hp = r.hero.hp, r.foe.hp if r.foe else 0
-        r.act(key, view)
+        try:
+            r.act(key, view)
+        except (ValueError, KeyError, IndexError):
+            self.return_after_error()
+            return
         if r.duel:
             self.countdown = 2.95
             self.accumulator = 0
@@ -168,6 +233,19 @@ class App(Screens):
 
     def handle(self, action):
         if not action:
+            return
+        if action == "retry":
+            self.read_journey()
+            return
+        if self.unreadable and action in ("create", "begin", "continue", "restore", "restore_confirm"):
+            return
+        if action == "restore":
+            try:
+                self.recovery = storage.load(self.path.with_suffix(".bak"))
+            except (OSError, ValueError):
+                self.warning = "Could not open the backup. Your current save has not changed."
+                return
+            self.overlay = "restore"
             return
         if isinstance(action, tuple):
             kind, value = action
@@ -221,8 +299,12 @@ class App(Screens):
             self.running = action != "quit"
         elif action in ("swap","upgrade"):
             h = self.run.hero
-            piece = h.pieces()[self.selection]
-            self.run.equipment(self.selection, action=="upgrade")
+            try:
+                piece = h.pieces()[self.selection]
+                self.run.equipment(self.selection, action=="upgrade")
+            except (ValueError, KeyError, IndexError):
+                self.return_after_error()
+                return
             self.selection = next(i for i,g in enumerate(h.pieces()) if g is piece)
             self.persist()
             self.sounds.play("rise" if action=="upgrade" else "tap")
@@ -235,12 +317,15 @@ class App(Screens):
         elif action == "restart":
             self.sounds.restart()
             return
-        elif action in ("begin", "continue"):
-            self.run = self.saved if action == "continue" else Run.new(self.name, self.job, secrets.randbits(48))
+        elif action in ("begin", "restore_confirm"):
+            self.start_journey(restoring=action == "restore_confirm")
+            return
+        elif action == "continue":
+            self.run = self.saved
             self.screen, self.overlay = "play", ""
             self.countdown = 2.95 if self.run.duel else 0
+            self.accumulator = 0
             self.pressed.clear()
-            self.persist()
             self.sounds.play("start")
             return
         elif action in ("create","practice"):
@@ -263,7 +348,11 @@ class App(Screens):
         self.accumulator += min(elapsed,.10)
         while self.accumulator >= 1/60:
             self.accumulator -= 1/60
-            cue = self.run.step_duel(held | self.pressed)
+            try:
+                cue = self.run.step_duel(held | self.pressed)
+            except (ValueError, KeyError, IndexError):
+                self.return_after_error()
+                return
             self.pressed.clear()
             if cue:
                 self.sounds.play(cue)
@@ -304,12 +393,18 @@ class App(Screens):
 def main():
     pg.mixer.pre_init(22050, -16, 1, 512)
     pg.init()
-    pg.display.set_caption("Tower of Eternal Eclipse")
+    pg.display.set_caption(f"Tower of Eternal Eclipse v{__version__}")
     w, h = pg.display.get_desktop_sizes()[0]
     scale = min(1, w/1300, h/820)
     size = (int(1280*scale), int(720*scale))
     window = pg.display.set_mode(size, pg.RESIZABLE)
-    app = App()
+    try:
+        app = App()
+    except (OSError, pg.error, ValueError) as error:
+        print(f"Could not load the game artwork. Extract the entire ZIP, including tower/assets, and try again.\n{error}")
+        font.cache_clear()
+        pg.quit()
+        return 1
     pg.display.set_icon(pg.transform.smoothscale(app.art.sprite(0, 64, False, False), (48, 48)))
     clock = pg.time.Clock()
     full = False

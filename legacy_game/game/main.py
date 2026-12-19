@@ -28,7 +28,10 @@ CLASS_MAP = {
 
 player_name = input("Enter your character's name: ")
 game_state = GameState()
-data = load_game()
+try:
+    data = load_game()
+except OSError:
+    raise SystemExit("Cannot read or back up save.json. Check file access and try again.") from None
 if data:
  game_state.load_save(data)
  exp = game_state.saved_exp 

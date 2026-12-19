@@ -1,7 +1,7 @@
 """Encounters and telegraphed attack patterns. Numbers in the atlas start at zero."""
 from dataclasses import dataclass, field
 
-from .balance import RULES
+from ..gameplay.balance import RULES
 
 # name, sprite, behaviour, relative vitality
 PACKS = [

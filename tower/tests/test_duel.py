@@ -5,12 +5,12 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 import unittest
 
-from tower import storage
-from tower.abilities import JOBS, known
-from tower.balance import CLASSES, RULES
-from tower.duel import Duel, Shot
-from tower.items import Gear
-from tower.run import Run
+from tower.gameplay import storage
+from tower.characters.abilities import JOBS, known
+from tower.gameplay.balance import CLASSES, RULES
+from tower.gameplay.duel import Duel, Shot
+from tower.gameplay.items import Gear
+from tower.gameplay.run import Run
 from tower.simulate import play_duel
 
 
@@ -47,6 +47,13 @@ class DuelTests(unittest.TestCase):
                 if run.next_duel <= 100:
                     self.assertIn(run.next_duel-run.floor, range(10,20))
         self.assertEqual(len(starts),10)
+
+    def test_remnant_health_stops_scaling_after_five_wins(self):
+        hero = self.r.hero
+        for wins in (5, 6, 20):
+            duel = Duel.start(hero, 5, wins)
+            self.assertEqual(duel.fighters[1].hp, round(.95 * hero.health))
+            self.assertEqual(duel.difficulty, 5)
 
     def test_directional_moves(self):
         for keys, name in [("dj","Lunge"),("sk","Sweep"),("wk","Flying kick"),
@@ -149,6 +156,24 @@ class EquipmentAndSaveTests(unittest.TestCase):
         with NamedTemporaryFile(dir=Path.cwd(),delete=False) as f:
             self.path=Path(f.name)
         self.addCleanup(self.path.unlink,missing_ok=True)
+
+    def test_duel_history_allows_basic_attacks_and_real_wards(self):
+        for job in CLASSES:
+            for key in ("j", "i"):
+                r = mirror(job)
+                r.step_duel({key})
+                self.assertEqual(bool(r.duel.fighters[0].ward), key == "i")
+                storage.save(r, self.path)
+                self.assertEqual(storage.load(self.path), r)
+
+    def test_invalid_duel_history_rejected_before_resume(self):
+        for ward, last in ((10, "MissingSkill"), (0, "MissingSkill"), (10, ""),
+                           (10, "Jab"), (10, "Frost veil"), (-1, "Shield rush")):
+            r = mirror()
+            target = r.duel.fighters[1]
+            target.ward, target.last = ward, last
+            storage.save(r, self.path)
+            self.assertRaises(ValueError, storage.load, self.path)
 
     def test_swap_and_temper_reserve(self):
         r=Run.new("Ash","Mage",4)

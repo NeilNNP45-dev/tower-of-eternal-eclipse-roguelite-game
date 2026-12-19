@@ -13,6 +13,8 @@ python -m game.main
 
 You can also run `python legacy_game/game/main.py` from the repository root. Both commands use `legacy_game/save.json`. Press **Q** at the entrance to save and quit.
 
+If the save is damaged, the game copies it to `save.<timestamp>.bak` before starting fresh. If reading or backing it up fails, the game stops so you can check file permissions.
+
 ## Autobot and Luna
 
 Run these commands from `legacy_game/`. The terminal game and Autobot use the Python standard library. Generated reports and datasets stay on your computer.
@@ -21,7 +23,7 @@ Run these commands from `legacy_game/`. The terminal game and Autobot use the Py
 
 On a fresh checkout, run Autobot and enter a simulation count such as `50`. Then export the per-simulation dataset for Luna v3.
 
-**Back up any existing batch first.** Autobot replaces `statistics.json` and `training_data.csv` in `devtools/statistics/` and the report in `devtools/reports/`. The second command replaces `training_data_simulations.csv`.
+Autobot copies the previous JSON, training CSV and report to a timestamped folder in `devtools/backups/` before starting a batch. Invalid counts and failed backups leave the batch untouched. The second command keeps an existing Luna v3 dataset as `training_data_simulations.<timestamp>.bak` before exporting a new CSV.
 
 ```powershell
 python -m devtools.autobot.autobot

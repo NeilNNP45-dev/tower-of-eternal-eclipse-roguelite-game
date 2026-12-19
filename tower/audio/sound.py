@@ -7,7 +7,7 @@ from random import Random
 
 import pygame as pg
 
-ASSETS = Path(__file__).parent / "assets"
+ASSETS = Path(__file__).resolve().parents[1] / "assets" / "music"
 TRACKS = {"vigil": "Vigil at the Gate", "steel": "Tempered Steel",
           "crown": "Beneath the Crown", "duel": "The Other Pulse"}
 
@@ -80,8 +80,8 @@ class Bells:
             pg.mixer.music.load(str(ASSETS/(key+".wav")))
             pg.mixer.music.set_volume(self.music/100)
             pg.mixer.music.play(-1, fade_ms=300)
-        except (pg.error, OSError) as exc:
-            self.status = f"Music unavailable   /   {exc}"
+        except (pg.error, OSError):
+            self.status = f"Cannot load {key}.wav. Extract the full tower/assets folder, then restart audio."
 
     def play(self, key):
         if key in self.sounds:

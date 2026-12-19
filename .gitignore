@@ -8,7 +8,7 @@ eclipse-audio.json
 /builds/
 /build/
 /dist/
-/Eclipse-2D-*.zip
+*.zip
 /docs/Tower_of_Eternal_Eclipse_GDD_*.docx
 ~$*
 
@@ -16,6 +16,7 @@ eclipse-audio.json
 /legacy_game/devtools/reports/report.txt
 /legacy_game/devtools/statistics/statistics.json
 /legacy_game/devtools/statistics/training_data*.csv
+/legacy_game/devtools/backups/
 
 # Python environments, caches and test output
 .venv/
