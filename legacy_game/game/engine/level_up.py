@@ -1,4 +1,4 @@
-from player import Knight,Mage,Archer
+from .player import Knight, Mage, Archer
 def playerlevel_up(player):
     player.level += 1
     if isinstance(player, Knight):

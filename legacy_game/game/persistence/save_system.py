@@ -1,4 +1,8 @@
 import json
+from pathlib import Path
+
+SAVE_FILE = Path(__file__).resolve().parents[2] / "save.json"
+
 
 def save_game(game_state):
     data = {
@@ -10,14 +14,12 @@ def save_game(game_state):
         "saved_class": game_state.saved_class
     }
 
-    with open("save.json", "w") as file:
+    with SAVE_FILE.open("w") as file:
         json.dump(data, file, indent=4)
 
 def load_game():
-   try: 
-    with open("save.json", "r") as file:
-        data = json.load(file)
-
-    return data      
-   except FileNotFoundError:
-      return None 
+    try:
+        with SAVE_FILE.open() as file:
+            return json.load(file)
+    except FileNotFoundError:
+        return None

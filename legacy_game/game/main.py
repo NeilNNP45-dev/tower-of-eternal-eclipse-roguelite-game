@@ -1,10 +1,30 @@
 import random
-from player import *
-from battle import battle
-from level_up import (playerlevel_up, enemylevel_up, bosslevel_up)   
-from world import environments, bosses
-from gamestate import GameState
-from save_system import save_game, load_game
+
+# Support both launch styles:
+#   python -m game.main
+#   python game/main.py
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+
+    project_root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(project_root))
+
+from game.engine.player import *
+from game.engine.battle import battle
+from game.engine.level_up import (playerlevel_up, enemylevel_up, bosslevel_up)
+from game.content.world import environments, bosses
+from game.engine.gamestate import GameState
+from game.persistence.save_system import save_game, load_game
+
+CLASS_MAP = {
+    "1": ("Knight", Knight),
+    "2": ("Mage", Mage),
+    "3": ("Archer", Archer),
+    "Knight": ("Knight", Knight),
+    "Mage": ("Mage", Mage),
+    "Archer": ("Archer", Archer),
+}
 
 player_name = input("Enter your character's name: ")
 game_state = GameState()
@@ -32,39 +52,37 @@ while True:
  print("Don't Lose Too Many Lives" )
  if choices.lower() == 'a':  
        if game_state.saved_class:
-        classes = game_state.saved_class
-        print(f"Loaded Class: {classes}")
-        if classes == "Knight":
-         player = Knight(player_name)
+         class_data = CLASS_MAP.get(str(game_state.saved_class))
+         if class_data is None:
+          print("Save contains an unknown class. Please choose a class again.")
+          game_state.saved_class = None
+          continue
+         classes, player_class = class_data
+         print(f"Loaded Class: {classes}")
+         player = player_class(player_name)
          for i in range(game_state.saved_levels-1):
-             playerlevel_up(player)    
-        elif classes == "Mage":
-         player = Mage(player_name)
-         for i in range(game_state.saved_levels-1):
-             playerlevel_up(player)    
-        elif classes == "Archer":
-         player = Archer(player_name)
-         for i in range(game_state.saved_levels-1):
-             playerlevel_up(player)    
-        pass
+             playerlevel_up(player)
        else:
         while True:     
          classes = input("Choose your class (1: Knight, 2: Mage, 3: Archer): ")
          if classes == '1':
             player = Knight(player_name)
-            game_state.saved_class = "Knight"
+            classes = "Knight"
+            game_state.saved_class = classes
             for i in range(game_state.saved_levels-1):
              playerlevel_up(player)    
             break
          elif classes == '2':
             player = Mage(player_name)
-            game_state.saved_class = "Mage"
+            classes = "Mage"
+            game_state.saved_class = classes
             for i in range(game_state.saved_levels-1):
              playerlevel_up(player)
             break
          elif classes == '3':
             player = Archer(player_name)
-            game_state.saved_class = "Archer"
+            classes = "Archer"
+            game_state.saved_class = classes
             for i in range(game_state.saved_levels-1):
              playerlevel_up(player)
             break

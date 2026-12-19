@@ -1,9 +1,9 @@
 import random
 import time
 
-from statistics import save_run
-from reports import generate_report
-from csv_export import export_csv
+from devtools.statistics.statistics import STATS_FILE, save_run
+from devtools.reports.reports import REPORT_FILE, generate_report
+from devtools.statistics.csv_export import CSV_FILE, export_csv
 
 BOT_CLASS = "Archer"
 PLAYER_NAME = "AUTOBOT"
@@ -470,26 +470,18 @@ def run_simulation():
                 "exp": exp
             }            
             return run_data
-from pathlib import Path
 
-BASE_DIR = Path(__file__).parent
 
-FILES_TO_CLEAR = [
-    BASE_DIR / "statistics.json",
-    BASE_DIR / "training_data.csv",
-    BASE_DIR / "report.txt"
-]
-
-for file in FILES_TO_CLEAR:
-    if file.exists():
-        file.unlink()
 def main():
-    # Delete old files
-    for file in FILES_TO_CLEAR:
-        if file.exists():
-            file.unlink()
-
     sim_number = int(input("Enter Number of Simulations: "))
+    if sim_number < 1:
+        print("Enter a positive number of simulations.")
+        return
+
+    # Only start a fresh batch after the user has requested a run.
+    for file in (STATS_FILE, CSV_FILE, REPORT_FILE):
+        file.unlink(missing_ok=True)
+
     start_time = time.perf_counter()
 
     for _ in range(sim_number):
